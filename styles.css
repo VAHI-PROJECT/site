@@ -206,6 +206,44 @@ body {
 
 .btn:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
 
+.btn--danger:hover { border-color: var(--accent-red); color: var(--accent-red); background: var(--accent-red-bg); }
+
+.cache-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: 0.8rem;
+  color: var(--fg-subtle);
+  font-family: var(--font-mono);
+  padding: 6px 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+}
+.cache-status svg { flex-shrink: 0; }
+
+.site-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 2000;
+  padding: 12px 20px;
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.9rem;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  transition: opacity var(--transition-base), transform var(--transition-base);
+}
+.site-toast.show { opacity: 1; transform: translateY(0); }
+.site-toast.success { background: var(--accent-green); color: var(--fg-on-accent); }
+.site-toast.info { background: var(--accent-blue); color: var(--fg-on-accent); }
+
 .hero-visual { position: relative; width: 100%; min-width: 0; opacity: 1; z-index: 1; }
 
 .code-window { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-xl); overflow: hidden; }
@@ -672,6 +710,8 @@ body {
 .markdown-body th { background: var(--bg-elevated); font-weight: 600; }
 .markdown-body tr:nth-child(even) td { background: var(--bg-elevated); }
 .markdown-body img { max-width: 100%; height: auto; border-radius: var(--radius-md); margin: 1em 0; }
+.markdown-body a img.md-badge { display: inline-block; margin: 0 6px 0 0; vertical-align: middle; border-radius: 3px; max-height: 20px; }
+.markdown-body p:has(> a > img.md-badge) { margin: 0.75em 0; }
 .markdown-body .task-list-item { display: flex; align-items: flex-start; gap: 8px; list-style: none; padding-left: 0; }
 .markdown-body .task-list-item input { flex-shrink: 0; margin-top: 4px; accent-color: var(--accent-blue); }
 .markdown-body kbd { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; font-family: var(--font-mono); font-size: 0.85em; }

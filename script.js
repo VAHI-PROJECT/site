@@ -11,6 +11,84 @@
   const THEME_KEY = 'vahi-kernel-theme';
   const COMMON_MD_FILES = ['README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'LICENSE.md', 'LICENSE', 'AGENTS.md', 'CODE_OF_CONDUCT.md', 'SECURITY.md'];
 
+  // --- Cache (localStorage, 1h TTL) ---
+  const CACHE_PREFIX = 'vahi-site:cache:';
+  const CACHE_TTL = 60 * 60 * 1000; // 1 hour
+
+  function cacheKey(path) { return CACHE_PREFIX + path; }
+
+  function cacheGet(path) {
+    try {
+      const raw = localStorage.getItem(cacheKey(path));
+      if (!raw) return null;
+      const entry = JSON.parse(raw);
+      if (Date.now() - entry.ts > CACHE_TTL) { localStorage.removeItem(cacheKey(path)); return null; }
+      return entry.data;
+    } catch { return null; }
+  }
+
+  function cacheSet(path, data) {
+    try {
+      const raw = JSON.stringify({ ts: Date.now(), data });
+      if (raw.length > 2 * 1024 * 1024) return; // skip huge entries (quota safety)
+      localStorage.setItem(cacheKey(path), raw);
+    } catch { /* quota exceeded — keep using network */ }
+  }
+
+  function getCacheStats() {
+    let count = 0, bytes = 0, newest = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith(CACHE_PREFIX)) continue;
+        const raw = localStorage.getItem(k);
+        count++;
+        bytes += raw.length;
+        try { newest = Math.max(newest, JSON.parse(raw).ts); } catch {}
+      }
+    } catch {}
+    return { count, kb: (bytes / 1024).toFixed(0), ts: newest };
+  }
+
+  function clearCache() {
+    const keys = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(CACHE_PREFIX)) keys.push(k);
+      }
+      keys.forEach(k => localStorage.removeItem(k));
+    } catch {}
+    return keys.length;
+  }
+
+  function updateCacheStatus() {
+    const el = document.getElementById('cacheStatus');
+    if (!el) return;
+    const s = getCacheStats();
+    if (!s.count) {
+      el.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Cache empty';
+    } else {
+      const when = s.ts ? new Date(s.ts).toLocaleTimeString() : '';
+      el.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 11-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg> ${s.count} cached · ${s.kb} KB${when ? ` · ${when}` : ''}`;
+    }
+  }
+
+  function showToast(msg, type) {
+    let toast = document.getElementById('siteToast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'siteToast';
+      toast.className = 'site-toast';
+      toast.setAttribute('role', 'status');
+      document.body.appendChild(toast);
+    }
+    toast.className = `site-toast show ${type || ''}`;
+    toast.textContent = msg;
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => { toast.className = 'site-toast'; }, 2500);
+  }
+
   // --- Theme Toggle ---
   function syncThemeColor() {
     const meta = document.getElementById('themeColorMeta');
@@ -104,14 +182,20 @@
     });
   }
 
-  // --- GitHub API ---
-  async function ghFetch(path) {
+  // --- GitHub API (cached) ---
+  async function ghFetch(path, bypassCache) {
+    if (!bypassCache) {
+      const cached = cacheGet(path);
+      if (cached !== null) return cached;
+    }
     const res = await fetch(`${GITHUB_API}${path}`, { headers: { Accept: 'application/vnd.github+json' } });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(`${res.status} ${res.statusText}${err.message ? ': ' + err.message : ''}`);
     }
-    return res.json();
+    const data = await res.json();
+    cacheSet(path, data);
+    return data;
   }
 
   async function fetchOrgRepos() {
@@ -165,84 +249,115 @@
     try { return await ghFetch(`/repos/${owner}/${repo}/releases?per_page=5`); } catch { return []; }
   }
 
-  // --- Markdown Parser (comprehensive) ---
+  // --- Markdown Parser (line-based, handles badges/tables/quotes/code) ---
+  function mdInline(text) {
+    let s = text;
+    // Protect inline code spans from other formatting
+    const codes = [];
+    s = s.replace(/`([^`]+)`/g, (_, code) => {
+      codes.push(code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+      return `\u0000C${codes.length - 1}\u0000`;
+    });
+    // Escape HTML outside code
+    s = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    // Badges: [![alt](img)](url) — must run before plain images/links
+    s = s.replace(/\[!\[([^\]]*)\]\(([^)\s]+)\)\]\(([^)\s]+)\)/g,
+      '<a href="$3" target="_blank" rel="noopener"><img class="md-badge" src="$2" alt="$1" loading="lazy"></a>');
+    // Plain images
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1" loading="lazy">');
+    // Links
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    // Bold + italic
+    s = s.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+    s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/__(.+?)__/g, '<strong>$1</strong>');
+    s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    // Strikethrough
+    s = s.replace(/~~(.+?)~~/g, '<del>$1</del>');
+    // Restore code spans
+    s = s.replace(/\u0000C(\d+)\u0000/g, (_, i) => `<code>${codes[+i]}</code>`);
+    return s;
+  }
+
   function parseMarkdown(md) {
     if (!md) return '';
-    let html = md;
+    const lines = md.split('\n');
+    let html = '';
+    let i = 0;
 
-    // Escape HTML first
-    html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const isBlock = (l) => /^```/.test(l) || /^#{1,6}\s/.test(l) || /^>\s?/.test(l) ||
+      /^\s*([-*+]|\d+\.)\s+/.test(l) || /^(-{3,}|\*{3,}|_{3,})$/.test(l.trim());
 
-    // Code blocks (before inline code)
-    html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, (_, lang, code) =>
-      `<pre><code class="language-${lang || ''}">${code.trim()}</code></pre>`
-    );
+    while (i < lines.length) {
+      const line = lines[i];
 
-    // Headers
-    html = html.replace(/^###### (.*$)/gim, '<h6>$1</h6>');
-    html = html.replace(/^##### (.*$)/gim, '<h5>$1</h5>');
-    html = html.replace(/^#### (.*$)/gim, '<h4>$1</h4>');
-    html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
-    html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
-    html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+      // Fenced code block
+      if (/^```/.test(line)) {
+        const lang = line.slice(3).trim();
+        const code = [];
+        i++;
+        while (i < lines.length && !/^```/.test(lines[i])) { code.push(lines[i]); i++; }
+        i++; // skip closing fence
+        html += `<pre><code class="language-${escapeHtml(lang)}">${code.join('\n').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`;
+        continue;
+      }
 
-    // Horizontal rule
-    html = html.replace(/^[-*_]{3,}$/gim, '<hr>');
+      // Heading
+      const h = line.match(/^(#{1,6})\s+(.*)$/);
+      if (h) { const n = h[1].length; html += `<h${n}>${mdInline(h[2])}</h${n}>`; i++; continue; }
 
-    // Blockquotes
-    html = html.replace(/^> (.*$)/gim, '<blockquote>$1</blockquote>');
-    html = html.replace(/<\/blockquote>\n<blockquote>/g, '<br>');
+      // Horizontal rule
+      if (/^(-{3,}|\*{3,}|_{3,})$/.test(line.trim())) { html += '<hr>'; i++; continue; }
 
-    // Bold/Italic
-    html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
-    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-    html = html.replace(/__(.+?)__/g, '<strong>$1</strong>');
-    html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
-    html = html.replace(/_(.+?)_/g, '<em>$1</em>');
+      // Blockquote (consecutive > lines)
+      if (/^>\s?/.test(line)) {
+        const q = [];
+        while (i < lines.length && /^>\s?/.test(lines[i])) { q.push(lines[i].replace(/^>\s?/, '')); i++; }
+        html += `<blockquote>${mdInline(q.join(' '))}</blockquote>`;
+        continue;
+      }
 
-    // Strikethrough
-    html = html.replace(/~~(.+?)~~/g, '<del>$1</del>');
+      // Table (header + separator row)
+      if (line.includes('|') && i + 1 < lines.length && /^\s*\|?[\s:|-]*-[\s:|-]*\|?\s*$/.test(lines[i + 1])) {
+        const cells = (row) => row.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map(c => c.trim());
+        const headers = cells(line);
+        i += 2; // skip header and separator
+        const rows = [];
+        while (i < lines.length && lines[i].includes('|') && lines[i].trim()) { rows.push(cells(lines[i])); i++; }
+        html += '<table><thead><tr>' + headers.map(x => `<th>${mdInline(x)}</th>`).join('') + '</tr></thead><tbody>';
+        rows.forEach(r => { html += '<tr>' + r.map(c => `<td>${mdInline(c)}</td>`).join('') + '</tr>'; });
+        html += '</tbody></table>';
+        continue;
+      }
 
-    // Inline code
-    html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+      // Lists (unordered, ordered, task items)
+      if (/^\s*([-*+]|\d+\.)\s+/.test(line)) {
+        const ordered = /^\s*\d+\.\s+/.test(line);
+        const tag = ordered ? 'ol' : 'ul';
+        html += `<${tag}>`;
+        while (i < lines.length && /^\s*([-*+]|\d+\.)\s+/.test(lines[i])) {
+          const content = lines[i].match(/^\s*([-*+]|\d+\.)\s+(.*)$/)[2];
+          const task = content.match(/^\[( |x|X)\]\s+(.*)$/);
+          if (task) {
+            html += `<li class="task-list-item"><input type="checkbox" ${task[1].toLowerCase() === 'x' ? 'checked' : ''} disabled> ${mdInline(task[2])}</li>`;
+          } else {
+            html += `<li>${mdInline(content)}</li>`;
+          }
+          i++;
+        }
+        html += `</${tag}>`;
+        continue;
+      }
 
-    // Links
-    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+      // Blank line
+      if (!line.trim()) { i++; continue; }
 
-    // Images
-    html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" loading="lazy">');
-
-    // Lists
-    html = html.replace(/^\s*[-*+] (.*$)/gim, '<li>$1</li>');
-    html = html.replace(/^\s*\d+\. (.*$)/gim, '<li>$1</li>');
-    html = html.replace(/(<li>.*<\/li>)/s, (match) => {
-      const isOrdered = /^\s*\d+\./.test(match);
-      return `<${isOrdered ? 'ol' : 'ul'}>${match}</${isOrdered ? 'ol' : 'ul'}>`;
-    });
-
-    // Task lists
-    html = html.replace(/<li>\[( |x)\] (.*?)<\/li>/gi, (_, checked, content) =>
-      `<li class="task-list-item"><input type="checkbox" ${checked.toLowerCase() === 'x' ? 'checked' : ''} disabled> ${content}</li>`
-    );
-
-    // Tables
-    html = html.replace(/^\|(.+)\|\n\|[-:| ]+\|\n((?:\|.+\|\n?)+)/gm, (_, header, rows) => {
-      const headers = header.split('|').slice(1, -1).map(h => `<th>${h.trim()}</th>`).join('');
-      const body = rows.trim().split('\n').map(row => {
-        const cells = row.split('|').slice(1, -1).map(c => `<td>${c.trim()}</td>`).join('');
-        return `<tr>${cells}</tr>`;
-      }).join('');
-      return `<table><thead><tr>${headers}</tr></thead><tbody>${body}</tbody></table>`;
-    });
-
-    // Paragraphs
-    html = html.replace(/\n\n+/g, '</p><p>');
-    html = html.replace(/^(?!<[hputblo])/gm, '<p>');
-    html = html.replace(/(<p>)*$/g, '</p>');
-    html = html.replace(/<p><\/p>/g, '');
-    html = html.replace(/<p>(<\/?(h[1-6]|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|hr|pre))/g, '$1');
-    html = html.replace(/(<\/?(h[1-6]|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|hr|pre)>)<\/p>/g, '$1');
-
+      // Paragraph
+      const para = [line];
+      i++;
+      while (i < lines.length && lines[i].trim() && !isBlock(lines[i])) { para.push(lines[i]); i++; }
+      html += `<p>${mdInline(para.join(' '))}</p>`;
+    }
     return html;
   }
 
@@ -404,22 +519,26 @@
       subtitle.textContent = `Loading ${ORG} repositories…`;
       reposCache = await fetchOrgRepos();
 
-      // Populate language filter
+      // Populate language filter (clear old entries first to avoid duplicates on reload)
       const allLangs = new Set();
       await Promise.all(reposCache.map(async repo => {
         const langs = await fetchLanguages(ORG, repo.name);
         repo._languages = langs;
         Object.keys(langs).forEach(l => allLangs.add(l));
       }));
+      while (langFilter.options.length > 1) langFilter.remove(1);
+      const prevFilter = langFilter.value;
       Array.from(allLangs).sort().forEach(lang => {
         const opt = document.createElement('option');
         opt.value = lang; opt.textContent = lang;
         langFilter.appendChild(opt);
       });
+      if (Array.from(langFilter.options).some(o => o.value === prevFilter)) langFilter.value = prevFilter;
 
       subtitle.textContent = `${reposCache.length} repositories`;
       renderAll();
       setupRevealAnimations();
+      updateCacheStatus();
     } catch (err) {
       subtitle.textContent = 'Failed to load';
       errorEl.style.display = 'block';
@@ -657,6 +776,33 @@
     const sortToggle = document.getElementById('sortToggle');
     const search = document.getElementById('projectSearch');
     const langFilter = document.getElementById('languageFilter');
+    const clearCacheBtn = document.getElementById('clearCacheBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    updateCacheStatus();
+
+    if (clearCacheBtn) {
+      clearCacheBtn.addEventListener('click', () => {
+        const n = clearCache();
+        reposCache = [];
+        projectData = null;
+        showToast(`Cache cleared (${n} entries); reloading…`, 'success');
+        updateCacheStatus();
+        if (document.getElementById('projectsGrid')) loadProjects();
+        else if (document.getElementById('projectHero')) loadProjectPage();
+      });
+    }
+
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', async () => {
+        showToast('Refreshing from GitHub…', 'info');
+        clearCache();
+        reposCache = [];
+        await loadProjects();
+        updateCacheStatus();
+        showToast('Up to date', 'success');
+      });
+    }
 
     if (viewToggle) {
       viewToggle.addEventListener('click', () => {
@@ -734,6 +880,7 @@
       setupDocTabs();
       setupCodeCopy();
       setupRevealAnimations();
+      updateCacheStatus();
     } catch (err) {
       loading?.parentElement?.setAttribute('hidden', '');
       showError(err.message);
