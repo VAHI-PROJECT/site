@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="VAHI-Kernel — A Rust monolithic kernel for x86_64. Honest status: boots to login in QEMU, ~40 syscalls functional, SMP-1/2 working, not production-ready. See what works, what doesn't, and the roadmap.">
+  <meta name="theme-color" content="#ffffff" id="themeColorMeta">
+  <title>VAHI-Kernel</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20x='2'%20y='2'%20width='28'%20height='28'%20rx='6'%20fill='none'%20stroke='%232563eb'%20stroke-width='2'/%3E%3Cpath%20d='M10%2016l4%204%208-8'%20fill='none'%20stroke='%232563eb'%20stroke-width='2.5'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      var t = localStorage.getItem('vahi-kernel-theme');
+      if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+      var m = document.getElementById('themeColorMeta');
+      if (m) m.setAttribute('content', t === 'dark' ? '#0b0f17' : '#ffffff');
+    })();
+  </script>
+</head>
+<body>
+  <header class="header" role="banner">
+    <div class="container header-inner">
+      <a href="./" class="logo" aria-label="VAHI-Kernel Home">
+        <svg class="logo-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="28" height="28" rx="6" stroke="currentColor" stroke-width="2"/>
+          <path d="M10 16 L14 20 L22 12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="logo-text">VAHI-Kernel</span>
+      </a>
+      <nav class="nav" role="navigation" aria-label="Main navigation">
+        <a href="#status" class="nav-link">Status</a>
+        <a href="#architecture" class="nav-link">Architecture</a>
+        <a href="#roadmap" class="nav-link">Roadmap</a>
+        <a href="projects.html" class="nav-link">Projects</a>
+        <a href="https://github.com/VAHI-PROJECT/vahi-kernel" class="nav-link nav-link--github" target="_blank" rel="noopener">
+          <svg class="github-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
+          Repository
+        </a>
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" type="button">
+          <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="hero-content">
+          <h1 id="hero-title" class="hero-title">VAHI-Kernel</h1>
+          <p class="hero-subtitle">A Rust monolithic kernel for x86_64 — honest about what works</p>
+          <p class="hero-description">Boots to a login prompt in QEMU. ~40 syscalls fully functional. SMP-1/2 working. KASLR is obfuscation only. Not production-ready. <a href="#status" class="inline-link">See the status →</a></p>
+          <div class="hero-badges">
+            <span class="badge badge--rust">Rust 2021</span>
+            <span class="badge badge--no-std">#![no_std]</span>
+            <span class="badge badge--nightly">Nightly</span>
+            <span class="badge badge--license">MIT/Apache-2.0</span>
+            <span class="badge badge--status">Experimental</span>
+          </div>
+          <div class="hero-actions">
+            <a href="https://github.com/VAHI-PROJECT/vahi-kernel" class="btn btn--primary" target="_blank" rel="noopener">View on GitHub</a>
+            <a href="#status" class="btn btn--secondary">Current Status</a>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="code-window">
+            <div class="code-header">
+              <div class="code-dots"><span></span><span></span><span></span></div>
+              <span class="code-filename">kernel/src/main.rs (simplified)</span>
+            </div>
+            <pre class="code-content"><code><span class="kw">fn</span> <span class="fn">kernel_main</span>() <span class="op">-></span> <span class="kw">!</span> {
+    <span class="comment">// Initialize subsystems</span>
+    <span class="fn">memory</span>::<span class="fn">init</span>();
+    <span class="fn">scheduler</span>::<span class="fn">init</span>();
+    <span class="fn">interrupts</span>::<span class="fn">init</span>();
+    <span class="fn">drivers</span>::<span class="fn">init</span>();
+
+    <span class="comment">// Start scheduler (never returns)</span>
+    <span class="fn">schedule</span>();
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status" class="section status" aria-labelledby="status-title">
+      <div class="container">
+        <header class="section-header">
+          <h2 id="status-title" class="section-title">Current Status</h2>
+          <p class="section-subtitle">What actually works, what doesn't, and what's untested</p>
+        </header>
+        <div class="status-grid">
+          <div class="status-column status-column--working">
+            <h3 class="status-heading"><span class="status-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Working</h3>
+            <ul class="status-list">
+              <li>UEFI → Limine → kernel → init → login prompt (QEMU)</li>
+              <li>Fork with copy-on-write</li>
+              <li>Exec (ELF loading, fd inheritance)</li>
+              <li>Preemptive stride scheduler + SCHED_FIFO/SCHED_RR</li>
+              <li>Demand paging + CoW fault handling</li>
+              <li>4-level page tables, buddy + slab allocators</li>
+              <li>TarFS (initrd) + DevFS</li>
+              <li>E1000 networking (QEMU) + smoltcp TCP/UDP</li>
+              <li>Serial console, PS/2 keyboard/mouse</li>
+              <li>VirtIO-block (QEMU)</li>
+              <li>228/228 selftests pass (kernel-internal)</li>
+              <li>25/25 consecutive SMP-1 boots pass</li>
+              <li>8/8 consecutive SMP-2 boots pass</li>
+              <li>~40 syscalls fully functional</li>
+              <li>~130 syscalls dispatched total</li>
+              <li>17 workspace crates, 0 clippy warnings</li>
+            </ul>
+          </div>
+          <div class="status-column status-column--partial">
+            <h3 class="status-heading"><span class="status-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>Partial / Experimental</h3>
+            <ul class="status-list">
+              <li>SMP-4: passes tests then locks up (S-2)</li>
+              <li>SMP-8: hangs in early boot (S-1)</li>
+              <li>KASLR: obfuscation only — relocations never applied (A-6)</li>
+              <li>SkyFS: custom journaling FS, no crash testing</li>
+              <li>ext2: read/write; write stress untested; unbounded dir traversal (F-1)</li>
+              <li>ext4: read-only stub</li>
+              <li>FAT32: via fatfs crate</li>
+              <li>Security: SMAP/SMEP/UMIP (CR4 bits only)</li>
+              <li>Capabilities/seccomp/Landlock: data structures only, minimal enforcement</li>
+              <li>CFI: "2 static targets" — not real CFI</li>
+              <li>eBPF: VM, verifier, x86_64 JIT, 4 helpers — feature-gated</li>
+              <li>io_uring: stub only (setup allocates, enter=0)</li>
+              <li>Hypervisor: VMX/SVM structures only, no execution</li>
+              <li>ASH scripting: feature-gated, syscall handlers unreachable</li>
+              <li>Compositor: 10 dead fns including core entry points</li>
+              <li>GUI: not usable as desktop</li>
+              <li>aarch64: build fails (vahi-sync x86_64 asm, P-1)</li>
+              <li>riscv64: not built in CI</li>
+            </ul>
+          </div>
+          <div class="status-column status-column--missing">
+            <h3 class="status-heading"><span class="status-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span>Not Working / Untested</h3>
+            <ul class="status-list">
+              <li>Real hardware — never tested</li>
+              <li>SMP under load</li>
+              <li>Memory-mapped files (no file-backed mmap)</li>
+              <li>File locking (flock/fcntl)</li>
+              <li>Shared memory (CLONE_VM not implemented)</li>
+              <li>Crash recovery / filesystem crash testing</li>
+              <li>Concurrent access under stress</li>
+              <li>Most drivers beyond serial/PS/2/E1000/VirtIO</li>
+              <li>NVMe: MSI broken, queue bugs (N-1, N-2)</li>
+              <li>AHCI: unbounded wait, CTBA bug (A-1, A-2)</li>
+              <li>xHCI: polled only, IMAN bug (X-2)</li>
+              <li>HDA Audio: untested</li>
+              <li>VirtIO-GPU: untested</li>
+              <li>Security enforcement (capabilities, seccomp, Landlock)</li>
+              <li>Error recovery paths</li>
+              <li>Dynamic linking (ELF loader supports, untested)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section architecture" aria-labelledby="arch-title">
+      <div class="container">
+        <header class="section-header">
+          <h2 id="arch-title" class="section-title">Architecture</h2>
+          <p class="section-subtitle">Clean module boundaries, no_std, zero-cost abstractions</p>
+        </header>
+        <div class="arch-grid">
+          <div class="arch-diagram" aria-hidden="true">
+            <svg viewBox="0 0 400 480" class="arch-svg" role="img" aria-label="Kernel architecture layers diagram" style="color: var(--fg);">
+              <defs>
+                <!-- Light theme layer gradients - subtle, professional -->
+                <linearGradient id="grad-user" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#0ea5e9"/>
+                  <stop offset="100%" stop-color="#2563eb"/>
+                </linearGradient>
+                <linearGradient id="grad-abi" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#0891b2"/>
+                  <stop offset="100%" stop-color="#0ea5e9"/>
+                </linearGradient>
+                <linearGradient id="grad-core" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ea580c"/>
+                  <stop offset="100%" stop-color="#dc2626"/>
+                </linearGradient>
+                <linearGradient id="grad-hal" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#16a34a"/>
+                  <stop offset="100%" stop-color="#0d9488"/>
+                </linearGradient>
+                <!-- Dark theme - same hues, adjusted for dark bg -->
+                <linearGradient id="grad-user-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#22d3ee"/>
+                  <stop offset="100%" stop-color="#3b82f6"/>
+                </linearGradient>
+                <linearGradient id="grad-abi-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#06b6d4"/>
+                  <stop offset="100%" stop-color="#22d3ee"/>
+                </linearGradient>
+                <linearGradient id="grad-core-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fb923c"/>
+                  <stop offset="100%" stop-color="#f87171"/>
+                </linearGradient>
+                <linearGradient id="grad-hal-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#4ade80"/>
+                  <stop offset="100%" stop-color="#5eead4"/>
+                </linearGradient>
+                <!-- Stroke gradients (light) -->
+                <linearGradient id="grad-user-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#0ea5e9"/>
+                  <stop offset="100%" stop-color="#2563eb"/>
+                </linearGradient>
+                <linearGradient id="grad-abi-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#0891b2"/>
+                  <stop offset="100%" stop-color="#0ea5e9"/>
+                </linearGradient>
+                <linearGradient id="grad-core-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ea580c"/>
+                  <stop offset="100%" stop-color="#dc2626"/>
+                </linearGradient>
+                <linearGradient id="grad-hal-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#16a34a"/>
+                  <stop offset="100%" stop-color="#0d9488"/>
+                </linearGradient>
+                <!-- Stroke gradients (dark) -->
+                <linearGradient id="grad-user-stroke-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#22d3ee"/>
+                  <stop offset="100%" stop-color="#3b82f6"/>
+                </linearGradient>
+                <linearGradient id="grad-abi-stroke-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#06b6d4"/>
+                  <stop offset="100%" stop-color="#22d3ee"/>
+                </linearGradient>
+                <linearGradient id="grad-core-stroke-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fb923c"/>
+                  <stop offset="100%" stop-color="#f87171"/>
+                </linearGradient>
+                <linearGradient id="grad-hal-stroke-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#4ade80"/>
+                  <stop offset="100%" stop-color="#5eead4"/>
+                </linearGradient>
+              </defs>
+              <style>
+                .arch-layer-label { font-family: var(--font-sans); font-weight: 600; font-size: 13px; }
+                .arch-sublabel { font-family: var(--font-sans); font-weight: 400; font-size: 11px; }
+                .arch-module-rect { fill: var(--bg-card); stroke: var(--border); stroke-width: 1; }
+                .arch-module-text { font-family: var(--font-sans); font-size: 11px; dominant-baseline: middle; fill: var(--fg); }
+                /* Theme-specific layer fills */
+                .layer-user { fill: url(#grad-user); }
+                .layer-abi { fill: url(#grad-abi); }
+                .layer-core { fill: url(#grad-core); }
+                .layer-hal { fill: url(#grad-hal); }
+                html[data-theme="dark"] .layer-user { fill: url(#grad-user-dark); }
+                html[data-theme="dark"] .layer-abi { fill: url(#grad-abi-dark); }
+                html[data-theme="dark"] .layer-core { fill: url(#grad-core-dark); }
+                html[data-theme="dark"] .layer-hal { fill: url(#grad-hal-dark); }
+                /* Theme-specific stroke gradients */
+                .layer-user-stroke { stroke: url(#grad-user-stroke); }
+                .layer-abi-stroke { stroke: url(#grad-abi-stroke); }
+                .layer-core-stroke { stroke: url(#grad-core-stroke); }
+                .layer-hal-stroke { stroke: url(#grad-hal-stroke); }
+                html[data-theme="dark"] .layer-user-stroke { stroke: url(#grad-user-stroke-dark); }
+                html[data-theme="dark"] .layer-abi-stroke { stroke: url(#grad-abi-stroke-dark); }
+                html[data-theme="dark"] .layer-core-stroke { stroke: url(#grad-core-stroke-dark); }
+                html[data-theme="dark"] .layer-hal-stroke { stroke: url(#grad-hal-stroke-dark); }
+              </style>
+              <!-- User Space -->
+              <rect x="20" y="20" width="360" height="60" rx="8" class="layer-user layer-user-stroke" opacity="0.16" stroke-width="1.5"/>
+              <text x="200" y="52" text-anchor="middle" class="arch-layer-label" fill="var(--accent-cyan)">Userspace</text>
+              <text x="200" y="72" text-anchor="middle" class="arch-sublabel" fill="var(--fg-muted)">init • login-manager • sash • services</text>
+
+              <!-- Syscall / ABI -->
+              <rect x="20" y="100" width="360" height="44" rx="8" class="layer-abi layer-abi-stroke" opacity="0.22" stroke-width="1.5"/>
+              <text x="200" y="130" text-anchor="middle" class="arch-layer-label" fill="var(--fg-muted)">System Call Interface (~130 dispatched, ~40 functional)</text>
+
+              <!-- Kernel Core -->
+              <rect x="20" y="164" width="360" height="256" rx="8" class="layer-core layer-core-stroke" opacity="0.12" stroke-width="1.5"/>
+              <text x="200" y="194" text-anchor="middle" class="arch-layer-label" fill="var(--accent-orange)">Kernel Core (vahi-kernel)</text>
+
+              <!-- Core modules -->
+              <g class="arch-module-group">
+                <rect x="40" y="214" width="140" height="34" rx="4" class="arch-module-rect"/>
+                <text x="110" y="237" text-anchor="middle" class="arch-module-text">Scheduler + RT</text>
+                <rect x="220" y="214" width="140" height="34" rx="4" class="arch-module-rect"/>
+                <text x="290" y="237" text-anchor="middle" class="arch-module-text">Memory (Buddy/Slab)</text>
+
+                <rect x="40" y="260" width="140" height="34" rx="4" class="arch-module-rect"/>
+                <text x="110" y="283" text-anchor="middle" class="arch-module-text">VFS + Filesystems</text>
+                <rect x="220" y="260" width="140" height="34" rx="4" class="arch-module-rect"/>
+                <text x="290" y="283" text-anchor="middle" class="arch-module-text">Networking (smoltcp)</text>
+
+                <rect x="40" y="306" width="140" height="34" rx="4" class="arch-module-rect"/>
+                <text x="110" y="329" text-anchor="middle" class="arch-module-text">IPC + Objects</text>
+                <rect x="220" y="306" width="140" height="34" rx="4" class="arch-module-rect"/>
+                <text x="290" y="329" text-anchor="middle" class="arch-module-text">Security (stub)</text>
+
+                <rect x="40" y="352" width="140" height="34" rx="4" class="arch-module-rect"/>
+                <text x="110" y="375" text-anchor="middle" class="arch-module-text">eBPF (partial)</text>
+                <rect x="220" y="352" width="140" height="34" rx="4" class="arch-module-rect"/>
+                <text x="290" y="375" text-anchor="middle" class="arch-module-text">Virtualization (stub)</text>
+              </g>
+
+              <!-- HAL / Arch -->
+              <rect x="20" y="440" width="360" height="50" rx="8" class="layer-hal layer-hal-stroke" opacity="0.16" stroke-width="1.5"/>
+              <text x="200" y="472" text-anchor="middle" class="arch-layer-label" fill="var(--accent-green)">Hardware Abstraction Layer</text>
+              <text x="200" y="490" text-anchor="middle" class="arch-sublabel" fill="var(--fg-muted)">x86_64 • APIC • ACPI • PCI • DMA • IRQ • aarch64/riscv64 stubs</text>
+            </svg>
+          </div>
+          <div class="arch-details">
+            <h3 class="arch-details-title">Design Principles</h3>
+            <ul class="arch-principles">
+              <li><strong>Correctness first:</strong> Formal verification for critical paths (scheduler, journaling, concurrency).</li>
+              <li><strong>No_std everywhere:</strong> Zero std dependency, alloc only. Predictable memory, no hidden allocations.</li>
+              <li><strong>Explicit safety:</strong> Every unsafe block documented with SAFETY invariants. No implicit UB.</li>
+              <li><strong>Capability-based security (goal):</strong> Objects, namespaces, Landlock, seccomp — least privilege by default.</li>
+              <li><strong>Async foundations:</strong> futures executor, epoll, timerfd; io_uring is a stub.</li>
+              <li><strong>Serial diagnostics:</strong> Panic dumps with registers and backtrace, symbol dumps, serial logging.</li>
+            </ul>
+
+            <h3 class="arch-details-title">Workspace Crates (17)</h3>
+            <div class="crate-list">
+              <div class="crate-item"><span class="crate-name">vahi-crypto</span><span class="crate-desc">SHA-256, HMAC, PBKDF2, entropy — tested</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-hal</span><span class="crate-desc">DMA, IRQ controller, platform, timer</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-limine</span><span class="crate-desc">Limine boot protocol</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-apic</span><span class="crate-desc">Local APIC, I/O APIC, MSI — kernel copy live</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-memory</span><span class="crate-desc">frame_info only (buddy/slab/paging in kernel)</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-types</span><span class="crate-desc">Shared types, Errno, credentials, VMA</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-objects</span><span class="crate-desc">KernelObject trait, handle table, security</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-arch</span><span class="crate-desc">x86_64, aarch64, HAL traits — scaffolded</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-gdt</span><span class="crate-desc">GDT/IDT/TSS — NOT IN WORKSPACE</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-task</span><span class="crate-desc">Process, thread, scheduler, OOM — scaffolded</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-syscalls</span><span class="crate-desc">Numbers, dispatch, ptrace/seccomp — scaffolded</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-vfs</span><span class="crate-desc">VFS, ext2/4, SkyFS, FAT32, FUSE — partial</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-net</span><span class="crate-desc">TCP/UDP, DHCP, DNS, Unix sockets — scaffolded</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-drivers</span><span class="crate-desc">NVMe, E1000, VirtIO, PS/2, xHCI — scaffolded</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-acpi</span><span class="crate-desc">ACPI, MADT, PRT — scaffolded</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-ipc</span><span class="crate-desc">IPC primitives — scaffolded</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-pci</span><span class="crate-desc">PCI subsystem — scaffolded</span></div>
+              <div class="crate-item"><span class="crate-name">vahi-verified</span><span class="crate-desc">Verified proofs — feature-gated, optional</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="roadmap" class="section roadmap" aria-labelledby="roadmap-title">
+      <div class="container">
+        <header class="section-header">
+          <h2 id="roadmap-title" class="section-title">Roadmap</h2>
+          <p class="section-subtitle">What we're working on next, in priority order — no marketing fluff</p>
+        </header>
+        <div class="roadmap-phases">
+          <article class="phase">
+            <div class="phase-header">
+              <span class="phase-badge phase-badge--current">Current</span>
+              <h3 class="phase-title">Foundation: Prove It Works</h3>
+            </div>
+            <ul class="phase-tasks">
+              <li><strong>100 consecutive boots</strong> — never run (25/25 SMP-1, 8/8 SMP-2 pass)</li>
+              <li><strong>Userspace smoke test</strong> — boot to init, run `ls`, `cat`, `echo`, verify serial output</li>
+              <li><strong>Syscall fuzzer 1-hour run</strong> — zero crashes target</li>
+              <li><strong>Memory leak audit</strong> — frame HWM + slab snapshots before/after stress</li>
+              <li><strong>FS crash-recovery baseline</strong> — kill QEMU mid-write, reboot, verify journal replay</li>
+              <li><strong>SMP-4/8 fix</strong> — S-1 (early boot hang), S-2 (post-test lockup) block scaling</li>
+              <li><strong>KASLR relocations</strong> — A-6 open: relocations never applied, obfuscation only</li>
+              <li><strong>Cross-arch build</strong> — P-1 open: vahi-sync x86_64 asm breaks aarch64</li>
+            </ul>
+          </article>
+          <article class="phase">
+            <div class="phase-header">
+              <span class="phase-badge phase-badge--next">Next</span>
+              <h3 class="phase-title">Growth: Real Hardware & POSIX</h3>
+            </div>
+            <ul class="phase-tasks">
+              <li><strong>Real hardware bring-up</strong> — UEFI handoff, ACPI quirks, SMP on metal</li>
+              <li><strong>Missing syscalls</strong> — getrandom, memfd_create, prlimit64, getrusage, kqueue</li>
+              <li><strong>Signal hardening</strong> — sigaltstack, siginfo_t, SA_SIGINFO</li>
+              <li><strong>Network stress</strong> — 100MB TCP transfer, 100+ concurrent connections</li>
+              <li><strong>FS hardening</strong> — SkyFS crash test, ext2 write stress, concurrent access</li>
+              <li><strong>Driver fixes</strong> — NVMe MSI/queue bugs, AHCI CTBA, xHCI IMAN</li>
+            </ul>
+          </article>
+          <article class="phase">
+            <div class="phase-header">
+              <span class="phase-badge phase-badge--later">Later</span>
+              <h3 class="phase-title">Aspiration: Advanced Features</h3>
+            </div>
+            <ul class="phase-tasks">
+              <li>io_uring full implementation (SQE/CQE, linked SQEs)</li>
+              <li>inotify/kqueue filesystem events</li>
+              <li>FUSE write support</li>
+              <li>Transparent huge pages (2MiB)</li>
+              <li>Kernel module loading</li>
+              <li>Real KASLR entropy + stack protector audit</li>
+              <li>seccomp BPF enforcement at all entry points</li>
+              <li>aarch64/RISC-V bring-up on QEMU virt</li>
+              <li>EEVDF scheduler migration</li>
+              <li>vDSO (fast time/process queries)</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="verify" class="section verification" aria-labelledby="verify-title">
+      <div class="container">
+        <header class="section-header">
+          <h2 id="verify-title" class="section-title">How to Verify</h2>
+          <p class="section-subtitle">Exact commands that reproduce the status above</p>
+        </header>
+        <div class="verify-commands">
+          <div class="verify-block">
+            <h3>Build (kernel)</h3>
+            <pre><code class="language-bash">cd kernel
+cargo +nightly build --release --target x86_64-unknown-none
+cargo +nightly build --release --target x86_64-unknown-none --features self_test
+cargo +nightly clippy --release --target x86_64-unknown-none -- -D warnings</code></pre>
+          </div>
+          <div class="verify-block">
+            <h3>Boot Image</h3>
+            <pre><code class="language-bash">cd ..
+python builder/build_limine_image.py \
+  --kernel target/x86_64-unknown-none/release/vahi_kernel \
+  --output bootimage-vahi_kernel.bin
+# With initrd:
+python builder/build_limine_image.py \
+  --kernel target/x86_64-unknown-none/release/vahi_kernel \
+  --initrd kernel/initrd.tar \
+  --output bootimage-vahi_kernel.bin</code></pre>
+          </div>
+          <div class="verify-block">
+            <h3>QEMU (SMP-1 / SMP-2)</h3>
+            <pre><code class="language-bash"># SMP-1
+qemu-system-x86_64 -drive if=pflash,format=raw,file=OVMF.fd \
+  -drive format=raw,file=bootimage-vahi_kernel.bin \
+  -m 512M -smp 1 -serial stdio -display none -no-reboot
+
+# SMP-2 (TCG)
+qemu-system-x86_64 -drive if=pflash,format=raw,file=OVMF.fd \
+  -cpu qemu64,-smep \
+  -drive format=raw,file=bootimage-vahi_kernel.bin \
+  -m 512M -smp 2 -serial stdio -display none -no-reboot</code></pre>
+          </div>
+          <div class="verify-block">
+            <h3>Selftest Gate</h3>
+            <pre><code class="language-bash"># Expect 228/228 passed, 0 failed
+# Count from tests/selftest_count.txt
+python tests/run_qemu_tests.py \
+  --image bootimage-vahi_kernel.bin \
+  --timeout 540 \
+  --qemu-extra "-vga none"</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" role="contentinfo">
+    <div class="container footer-inner">
+      <div class="footer-main">
+        <a href="./" class="logo logo--footer" aria-label="VAHI-Kernel Home">
+          <svg class="logo-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="28" height="28" rx="6" stroke="currentColor" stroke-width="2"/>
+            <path d="M10 16 L14 20 L22 12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="logo-text">VAHI-Kernel</span>
+        </a>
+        <p class="footer-tagline">A Rust monolithic kernel for x86_64 — honest about what works</p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <div class="footer-links">
+          <a href="https://github.com/VAHI-PROJECT/vahi-kernel" target="_blank" rel="noopener">GitHub (VAHI-PROJECT)</a>
+          <a href="https://github.com/VAHI-PROJECT/vahi-kernel/issues" target="_blank" rel="noopener">Issues</a>
+          <a href="https://github.com/VAHI-PROJECT/vahi-kernel/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
+          <a href="https://github.com/VAHI-PROJECT/vahi-kernel/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>
+        </div>
+        <div class="footer-links">
+          <a href="#status">Status</a>
+          <a href="#architecture">Architecture</a>
+          <a href="#roadmap">Roadmap</a>
+          <a href="#verify">How to Verify</a>
+          <a href="projects.html">Projects</a>
+        </div>
+      </nav>
+      <div class="footer-bottom">
+        <p class="copyright">Licensed under MIT OR Apache-2.0</p>
+        <p class="copyright">Built by the VAHI-PROJECT contributors</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

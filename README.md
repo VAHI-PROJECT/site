@@ -1,0 +1,1 @@
+Static landing page for VAHI-Kernel (https://github.com/VAHI-PROJECT/vahi-kernel).

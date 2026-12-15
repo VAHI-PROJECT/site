@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="VAHI-PROJECT repositories — auto-fetched from GitHub">
+  <meta name="theme-color" content="#ffffff" id="themeColorMeta">
+  <title>Projects — VAHI-Kernel</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20x='2'%20y='2'%20width='28'%20height='28'%20rx='6'%20fill='none'%20stroke='%232563eb'%20stroke-width='2'/%3E%3Cpath%20d='M10%2016l4%204%208-8'%20fill='none'%20stroke='%232563eb'%20stroke-width='2.5'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      var t = localStorage.getItem('vahi-kernel-theme');
+      if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+      var m = document.getElementById('themeColorMeta');
+      if (m) m.setAttribute('content', t === 'dark' ? '#0b0f17' : '#ffffff');
+    })();
+  </script>
+</head>
+<body>
+  <header class="header" role="banner">
+    <div class="container header-inner">
+      <a href="./" class="logo" aria-label="VAHI-Kernel Home">
+        <svg class="logo-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="28" height="28" rx="6" stroke="currentColor" stroke-width="2"/>
+          <path d="M10 16 L14 20 L22 12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="logo-text">VAHI-Kernel</span>
+      </a>
+      <nav class="nav" role="navigation" aria-label="Main navigation">
+        <a href="./" class="nav-link">Home</a>
+        <a href="#status" class="nav-link">Status</a>
+        <a href="#architecture" class="nav-link">Architecture</a>
+        <a href="#roadmap" class="nav-link">Roadmap</a>
+        <a href="projects.html" class="nav-link" aria-current="page">Projects</a>
+        <a href="https://github.com/VAHI-PROJECT/vahi-kernel" class="nav-link nav-link--github" target="_blank" rel="noopener">
+          <svg class="github-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
+          Repository
+        </a>
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" type="button">
+          <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="hero-content">
+          <h1 id="hero-title" class="hero-title">Projects</h1>
+          <p class="hero-subtitle">All VAHI-PROJECT repositories — fetched live from GitHub</p>
+          <p class="hero-description">Browse all projects with full README, changelog, and documentation rendering. Click any project for a quick modal view, or use "View Full" for a complete dedicated page.</p>
+          <div class="hero-actions">
+            <button class="btn btn--secondary" id="viewToggle" type="button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              <span>Grid View</span>
+            </button>
+            <button class="btn btn--secondary" id="sortToggle" type="button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="15"/><line x1="18" y1="9" x2="18" y2="21"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
+              <span>Sort: Stars</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section projects" aria-labelledby="projects-title">
+      <div class="container">
+        <header class="section-header">
+          <h2 id="projects-title" class="section-title">Repositories</h2>
+          <p class="section-subtitle" id="projectsSubtitle">Loading from GitHub API…</p>
+          <div class="projects-toolbar">
+            <div class="search-box">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="search" id="projectSearch" placeholder="Search repositories…" aria-label="Search repositories">
+            </div>
+            <select id="languageFilter" aria-label="Filter by language">
+              <option value="">All Languages</option>
+            </select>
+          </div>
+        </header>
+        <div class="projects-grid" id="projectsGrid" role="list">
+          <!-- Projects injected here -->
+        </div>
+        <div class="projects-list" id="projectsList" role="list" hidden>
+          <!-- List view injected here -->
+        </div>
+        <div class="projects-error" id="projectsError" style="display: none;"></div>
+        <div class="projects-empty" id="projectsEmpty" style="display: none;">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <p>No repositories match your search.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" role="contentinfo">
+    <div class="container footer-inner">
+      <div class="footer-main">
+        <a href="./" class="logo logo--footer" aria-label="VAHI-Kernel Home">
+          <svg class="logo-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="28" height="28" rx="6" stroke="currentColor" stroke-width="2"/>
+            <path d="M10 16 L14 20 L22 12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="logo-text">VAHI-Kernel</span>
+        </a>
+        <p class="footer-tagline">A Rust monolithic kernel for x86_64 — honest about what works</p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <div class="footer-links">
+          <a href="https://github.com/VAHI-PROJECT/vahi-kernel" target="_blank" rel="noopener">GitHub (VAHI-PROJECT)</a>
+          <a href="https://github.com/VAHI-PROJECT/vahi-kernel/issues" target="_blank" rel="noopener">Issues</a>
+          <a href="https://github.com/VAHI-PROJECT/vahi-kernel/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
+          <a href="https://github.com/VAHI-PROJECT/vahi-kernel/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>
+        </div>
+        <div class="footer-links">
+          <a href="./">Home</a>
+          <a href="#status">Status</a>
+          <a href="#architecture">Architecture</a>
+          <a href="#roadmap">Roadmap</a>
+          <a href="projects.html">Projects</a>
+        </div>
+      </nav>
+      <div class="footer-bottom">
+        <p class="copyright">Licensed under MIT OR Apache-2.0</p>
+        <p class="copyright">Built by the VAHI-PROJECT contributors</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Project Detail Modal -->
+  <div class="modal-overlay" id="projectModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal" id="modalContent">
+      <button class="modal-close" id="modalClose" aria-label="Close project details">&times;</button>
+      <div class="modal-header">
+        <div class="modal-header-left">
+          <a class="modal-repo-link" id="modalRepoLink" target="_blank" rel="noopener">
+            <svg class="github-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
+            <span id="modalRepoName"></span>
+          </a>
+          <span class="modal-visibility" id="modalVisibility"></span>
+        </div>
+        <div class="modal-meta" id="modalMeta"></div>
+      </div>
+      <div class="modal-tabs" id="modalTabs" role="tablist">
+        <button class="modal-tab" role="tab" aria-selected="true" data-tab="readme">README</button>
+        <button class="modal-tab" role="tab" aria-selected="false" data-tab="changelog">Changelog</button>
+        <button class="modal-tab" role="tab" aria-selected="false" data-tab="contributing">Contributing</button>
+        <button class="modal-tab" role="tab" aria-selected="false" data-tab="license">License</button>
+        <button class="modal-tab" role="tab" aria-selected="false" data-tab="files">Files</button>
+      </div>
+      <div class="modal-body" id="modalBody">
+        <!-- Injected: README, Changelog, etc. -->
+      </div>
+      <div class="modal-footer">
+        <a class="btn btn--primary" id="modalViewFull" href="#" target="_blank" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          View Full Page
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
